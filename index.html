@@ -2,61 +2,128 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Task Deadline Status Checker</title>
   <style>
-    body { font-family: Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 24px; }
-    main { max-width: 460px; margin: 0 auto; background: #fff; padding: 24px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
-    h1 { font-size: 22px; margin-top: 0; }
-    label { display: block; margin-bottom: 12px; font-size: 14px; }
-    input, select { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; }
-    button { padding: 10px 16px; background: #2563eb; color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
-    #result { margin-top: 16px; padding: 12px; background: #eef2ff; border-radius: 4px; min-height: 20px; }
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 480px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      line-height: 1.4;
+    }
+    .field {
+      margin-bottom: 1rem;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 0.5rem;
+      font-size: 1rem;
+      box-sizing: border-box;
+    }
+    button {
+      cursor: pointer;
+      margin-top: 0.5rem;
+    }
+    #output {
+      margin-top: 1.5rem;
+      padding: 1rem;
+      border: 1px solid #ccc;
+    }
+    #output:empty {
+      display: none;
+    }
+    .error-list {
+      color: #b00020;
+      margin: 0;
+      padding-left: 1.25rem;
+    }
   </style>
 </head>
 <body>
-<main>
   <h1>Task Deadline Status Checker</h1>
-  <label>Task title <input id="title" type="text" value="Write report"></label>
-  <label>Due date (YYYY-MM-DD) <input id="dueDate" type="text" value="2026-12-10"></label>
-  <label>Priority
-    <select id="priority">
-      <option>Low</option><option selected>Medium</option><option>High</option>
-    </select>
-  </label>
-  <label>Estimated hours <input id="estimatedHours" type="text" value="4"></label>
-  <label>Reference date, acts as "today" (YYYY-MM-DD) <input id="referenceDate" type="text" value="2026-11-27"></label>
-  <button id="check">Check status</button>
-  <div id="result" aria-live="polite"></div>
-</main>
 
-<script src="logic.js"></script>
-<script>
-  // ---------- 3. USER-FACING OUTPUT ----------
-  function renderResult(result) {
-    var box = document.getElementById("result");
-    if (!result.ok) {
-      box.innerHTML = "<strong>Please fix:</strong><ul>" +
-        result.errors.map(function (e) { return "<li>" + e + "</li>"; }).join("") + "</ul>";
-      return;
+  <form id="task-form" novalidate>
+    <div class="field">
+      <label for="title">Task Title</label>
+      <input type="text" id="title" name="title" placeholder="e.g., Submit lab report">
+    </div>
+
+    <div class="field">
+      <label for="dueDate">Due Date (YYYY-MM-DD)</label>
+      <input type="text" id="dueDate" name="dueDate" placeholder="2026-12-01">
+    </div>
+
+    <div class="field">
+      <label for="priority">Priority</label>
+      <select id="priority" name="priority">
+        <option value="Low">Low</option>
+        <option value="Medium" selected>Medium</option>
+        <option value="High">High</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="estimatedHours">Estimated Hours (0.5 - 40)</label>
+      <input type="number" id="estimatedHours" name="estimatedHours" step="0.5" placeholder="4">
+    </div>
+
+    <div class="field">
+      <label for="referenceDate">Reference Date (YYYY-MM-DD)</label>
+      <input type="text" id="referenceDate" name="referenceDate" placeholder="2026-11-27">
+    </div>
+
+    <button type="submit">Check Status</button>
+  </form>
+
+  <div id="output" aria-live="polite"></div>
+
+  <script src="logic.js"></script>
+  <script>
+    function renderResult(result) {
+      const output = document.getElementById('output');
+      output.replaceChildren();
+
+      if (!result.ok) {
+        const ul = document.createElement('ul');
+        ul.className = 'error-list';
+        result.errors.forEach(function (err) {
+          const li = document.createElement('li');
+          li.textContent = err;
+          ul.appendChild(li);
+        });
+        output.appendChild(ul);
+        return;
+      }
+
+      const titleEl = document.createElement('p');
+      titleEl.textContent = 'Title: ' + result.title;
+
+      const statusEl = document.createElement('p');
+      statusEl.textContent = 'Status: ' + result.status;
+
+      const daysEl = document.createElement('p');
+      daysEl.textContent = 'Days Left: ' + result.daysLeft;
+
+      output.append(titleEl, statusEl, daysEl);
     }
-    box.textContent = "";
-var strong = document.createElement("strong");
-strong.textContent = result.title;
-box.appendChild(strong);
-box.appendChild(document.createTextNode(": " + result.status + " (" + result.daysLeft + " days left)")); + "</strong>: " + result.status + " (" + result.daysLeft + " days left)";
-  }
 
-  document.getElementById("check").addEventListener("click", function () {
-    var input = {
-      title: document.getElementById("title").value,
-      dueDate: document.getElementById("dueDate").value,
-      priority: document.getElementById("priority").value,
-      estimatedHours: document.getElementById("estimatedHours").value,
-      referenceDate: document.getElementById("referenceDate").value
-    };
-    renderResult(TaskLogic.checkTask(input));
-  });
-</script>
+    document.getElementById('task-form').addEventListener('submit', function (event) {
+      event.preventDefault();
+      const input = {
+        title: document.getElementById('title').value,
+        dueDate: document.getElementById('dueDate').value,
+        priority: document.getElementById('priority').value,
+        estimatedHours: document.getElementById('estimatedHours').value,
+        referenceDate: document.getElementById('referenceDate').value,
+      };
+      const result = window.TaskLogic.checkTask(input);
+      renderResult(result);
+    });
+  </script>
 </body>
 </html>
